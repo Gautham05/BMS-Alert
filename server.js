@@ -70,7 +70,7 @@ app.get("/movies", async (req, res) => {
     });
     // Establish the BookMyShow browser session from the landing page first.
     await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.goto(`${ORIGIN}/explore/movies-${region}`, {
+    await page.goto(`${ORIGIN}/explore/home/${region}`, {
       waitUntil: "domcontentloaded",
       timeout: 30000,
       referer: `${ORIGIN}/`
