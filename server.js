@@ -21,9 +21,23 @@ app.get("/regions", async (req, res) => {
       userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156.0.0.0 Safari/537.36",
       locale: "en-IN"
     });
-    const response = await page.goto(REGIONS_URL, { waitUntil: "domcontentloaded", timeout: 30000 });
-    const data = await response.json();
+    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    const result = await page.evaluate(async (apiUrl) => {
+      const response = await fetch(apiUrl, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Accept: "application/json, text/plain, */*",
+          "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8"
+        }
+      });
+      const text = await response.text();
+      return { status: response.status, contentType: response.headers.get("content-type"), text };
+    }, REGIONS_URL);
     await browser.close();
+    if (result.status < 200 || result.status >= 300) throw new Error(`Regions API returned ${result.status}: ${result.text.slice(0, 300)}`);
+    if (!result.contentType?.includes("json")) throw new Error(`Regions API returned ${result.contentType}: ${result.text.slice(0, 300)}`);
+    const data = JSON.parse(result.text);
     return res.json({ ok: true, data });
   } catch (error) {
     return res.status(502).json({ ok: false, error: error.message });
