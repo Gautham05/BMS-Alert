@@ -38,12 +38,12 @@ app.get("/regions", async (req, res) => {
       "Sec-Fetch-Site": "same-origin",
       "Upgrade-Insecure-Requests": "1"
     });
-    const responsePromise = page.waitForResponse(
-      response => response.url().includes("/api/explore/v1/discover/regions"),
-      { timeout: 30000 }
-    );
     await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    const result = await responsePromise;
+    const result = await page.goto(REGIONS_URL, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+      referer: `${ORIGIN}/`
+    });
     const text = await result.text();
     await browser.close();
     if (!result.ok()) throw new Error(`Regions API returned ${result.status()}: ${text.slice(0, 300)}`);
