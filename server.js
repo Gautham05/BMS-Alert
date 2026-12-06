@@ -93,7 +93,7 @@ app.get("/movies", async (req, res) => {
       }
     });
     const body = await apiResponse.text();
-    if (!apiResponse.ok()) throw new Error(`Footer API returned ${apiResponse.status()}: ${body.slice(0, 300)}`);
+    if (!apiResponse.ok) throw new Error(`Footer API returned ${apiResponse.status}: ${body.slice(0, 300)}`);
     let payload;
     try { payload = JSON.parse(body); } catch { throw new Error(`Footer API returned non-JSON: ${body.slice(0, 300)}`); }
     const movies = extractMoviesFromFooter(payload);
