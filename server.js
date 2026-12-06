@@ -38,22 +38,12 @@ app.get("/regions", async (req, res) => {
       "Sec-Fetch-Site": "same-origin",
       "Upgrade-Insecure-Requests": "1"
     });
+    const responsePromise = page.waitForResponse(
+      response => response.url().includes("/api/explore/v1/discover/regions"),
+      { timeout: 30000 }
+    );
     await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    const result = await context.request.get(REGIONS_URL, { headers: {
-      Accept: "application/json, text/plain, */*",
-      "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8",
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache",
-      Origin: ORIGIN,
-      Priority: "u=0, i",
-      "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
-      "sec-ch-ua-mobile": "?0",
-      "sec-ch-ua-platform": "\"Windows\"",
-      "Sec-Fetch-Dest": "empty",
-      "Sec-Fetch-Mode": "cors",
-      "Sec-Fetch-Site": "same-origin",
-      "Upgrade-Insecure-Requests": "1"
-    } });
+    const result = await responsePromise;
     const text = await result.text();
     await browser.close();
     if (!result.ok()) throw new Error(`Regions API returned ${result.status()}: ${text.slice(0, 300)}`);
