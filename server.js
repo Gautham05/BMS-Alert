@@ -101,7 +101,7 @@ app.get("/movies", async (req, res) => {
     if (!apiResponse.ok()) throw new Error(`Footer API returned ${apiResponse.status()}: ${body.slice(0, 300)}`);
     let payload;
     try { payload = JSON.parse(body); } catch { throw new Error(`Footer API returned non-JSON: ${body.slice(0, 300)}`); }
-    const movies = extractMoviesFromFooter(payload);
+    const movies = extractMoviesFromFooter(payload, region);
     return res.json({ ok: true, region, movies });
   } catch (error) {
     return res.status(502).json({ ok: false, region, error: error.message });
@@ -110,9 +110,21 @@ app.get("/movies", async (req, res) => {
   }
 });
 
-function extractMoviesFromFooter(payload) {
+function extractMoviesFromFooter(payload, region) {
   const out = new Map();
   const pattern = /(?:https?:\/\/in\.bookmyshow\.com)?\/movies\/([^/?#]+)\/((?:ET|EV)\d+)/ig;
+  let section = null;
+  const findSection = value => {
+    if (section || !value || typeof value !== "object") return;
+    if (Array.isArray(value)) return value.forEach(findSection);
+    if (typeof value.heading === "string" && /movies\s+now\s+showing\s+in/i.test(value.heading)) {
+      section = value;
+      return;
+    }
+    Object.values(value).forEach(findSection);
+  };
+  findSection(payload);
+
   const visit = value => {
     if (typeof value === "string") {
       let match;
@@ -125,7 +137,10 @@ function extractMoviesFromFooter(payload) {
     } else if (Array.isArray(value)) value.forEach(visit);
     else if (value && typeof value === "object") Object.values(value).forEach(visit);
   };
-  visit(payload);
+  // Use only the matching "Movies Now Showing in ..." section.
+  // If the API shape changes and no heading is found, return an empty list
+  // rather than mixing unrelated footer sections.
+  visit(section || {});
   return [...out.values()];
 }
 
