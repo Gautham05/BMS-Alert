@@ -64,7 +64,6 @@ app.get("/movies", async (req, res) => {
   try {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0.0.0 Safari/537.36", locale: "en-IN" });
-    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
     const regionPageUrl = `${ORIGIN}/explore/home/${region}`;
     await page.goto(regionPageUrl, { waitUntil: "domcontentloaded", timeout: 30000, referer: `${ORIGIN}/` });
     const footerUrl = `${ORIGIN}/api/seo/v1/footer?url=${encodeURIComponent(`/explore/home/${region}`)}`;
