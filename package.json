@@ -4,6 +4,6 @@
   "scripts": { "start": "node server.js" },
   "dependencies": {
     "express": "^4.21.2",
-    "playwright": "^1.49.1"
+    "playwright": "1.65.2"
   }
 }
