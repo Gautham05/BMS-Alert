@@ -60,22 +60,37 @@ app.get("/movies", async (req, res) => {
   if (!authorized(req)) return res.status(401).json({ error: "Unauthorized" });
   const region = String(req.query.region || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!region) return res.status(400).json({ error: "Missing region" });
-  let browser;
   try {
-    browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({
-      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156.0.0.0 Safari/537.36",
-      locale: "en-IN",
-      viewport: { width: 1365, height: 900 }
-    });
-    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    const regionPageUrl = `${ORIGIN}/explore/home/${region}`;
-    await page.goto(regionPageUrl, { waitUntil: "domcontentloaded", timeout: 30000, referer: `${ORIGIN}/` });
     const footerUrl = `${ORIGIN}/api/seo/v1/footer?url=${encodeURIComponent(`/explore/home/${region}`)}`;
-    const apiResponse = await page.goto(footerUrl, {
-      waitUntil: "domcontentloaded",
-      timeout: 30000,
-      referer: regionPageUrl
+    const geo = region === "coimbatore"
+      ? { code: "COIM", geohash: "t9y", latitude: "11.0168445", longitude: "76.9558321" }
+      : region === "chennai"
+        ? { code: "CHEN", geohash: "t3h", latitude: "13.0827", longitude: "80.2707" }
+        : { code: region.slice(0, 4).toUpperCase(), geohash: "t9y", latitude: "11.0168445", longitude: "76.9558321" };
+    const apiResponse = await fetch(footerUrl, {
+      headers: {
+        Accept: "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+        Priority: "u=1, i",
+        Referer: `${ORIGIN}/explore/home/${region}`,
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Windows\"",
+        "sec-fetch-dest": "empty",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-site": "same-origin",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+        "x-app-code": "WEB",
+        "x-bms-id": `1.${Date.now()}.${Date.now()}`,
+        "x-geohash": geo.geohash,
+        "x-latitude": geo.latitude,
+        "x-location-selection": "manual",
+        "x-longitude": geo.longitude,
+        "x-platform": "WEB",
+        "x-platform-code": "WEB",
+        "x-region-code": geo.code,
+        "x-region-slug": region
+      }
     });
     const body = await apiResponse.text();
     if (!apiResponse.ok()) throw new Error(`Footer API returned ${apiResponse.status()}: ${body.slice(0, 300)}`);
@@ -85,8 +100,6 @@ app.get("/movies", async (req, res) => {
     return res.json({ ok: true, region, movies });
   } catch (error) {
     return res.status(502).json({ ok: false, region, error: error.message });
-  } finally {
-    if (browser) await browser.close().catch(() => {});
   }
 });
 
