@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: bms-render-fetch
+    env: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: FETCH_SERVICE_TOKEN
+        sync: false
