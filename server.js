@@ -60,27 +60,31 @@ app.get("/movies", async (req, res) => {
   if (!authorized(req)) return res.status(401).json({ error: "Unauthorized" });
   const region = String(req.query.region || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!region) return res.status(400).json({ error: "Missing region" });
+  let browser;
   try {
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156.0.0.0 Safari/537.36",
+      locale: "en-IN",
+      viewport: { width: 1365, height: 900 }
+    });
+    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
     const footerUrl = `${ORIGIN}/api/seo/v1/footer?url=${encodeURIComponent(`/explore/home/${region}`)}`;
-    const apiResponse = await fetch(footerUrl, {
-      headers: {
-        Accept: "application/json, text/plain, */*",
-        "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8",
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
-        Origin: ORIGIN,
-        Referer: `${ORIGIN}/`,
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156.0.0.0 Safari/537.36"
-      }
+    const apiResponse = await page.goto(footerUrl, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+      referer: `${ORIGIN}/`
     });
     const body = await apiResponse.text();
-    if (!apiResponse.ok) throw new Error(`Footer API returned ${apiResponse.status}: ${body.slice(0, 300)}`);
+    if (!apiResponse.ok()) throw new Error(`Footer API returned ${apiResponse.status()}: ${body.slice(0, 300)}`);
     let payload;
     try { payload = JSON.parse(body); } catch { throw new Error(`Footer API returned non-JSON: ${body.slice(0, 300)}`); }
     const movies = extractMoviesFromFooter(payload);
     return res.json({ ok: true, region, movies });
   } catch (error) {
     return res.status(502).json({ ok: false, region, error: error.message });
+  } finally {
+    if (browser) await browser.close().catch(() => {});
   }
 });
 
