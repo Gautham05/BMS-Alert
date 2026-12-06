@@ -68,7 +68,13 @@ app.get("/movies", async (req, res) => {
       locale: "en-IN",
       viewport: { width: 1365, height: 900 }
     });
-    await page.goto(`${ORIGIN}/explore/movies-${region}`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    // Establish the BookMyShow browser session from the landing page first.
+    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.goto(`${ORIGIN}/explore/movies-${region}`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+      referer: `${ORIGIN}/`
+    });
     const pageTitle = await page.title();
     const pageText = await page.locator("body").innerText().catch(() => "");
     if (/attention required|just a moment|cf-chl|cloudflare/i.test(`${pageTitle}\n${pageText}`)) {
