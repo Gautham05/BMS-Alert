@@ -28,6 +28,7 @@ app.get("/regions", async (req, res) => {
       "Cache-Control": "no-cache",
       Pragma: "no-cache",
       Origin: ORIGIN,
+      Referer: `${ORIGIN}/`,
       Priority: "u=0, i",
       "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
       "sec-ch-ua-mobile": "?0",
