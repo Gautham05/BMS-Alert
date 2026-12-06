@@ -21,6 +21,21 @@ app.get("/regions", async (req, res) => {
       userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/156.0.0.0 Safari/537.36",
       locale: "en-IN"
     });
+    await page.setExtraHTTPHeaders({
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,application/json,text/plain,*/*;q=0.8",
+      "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8",
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+      Origin: ORIGIN,
+      Priority: "u=0, i",
+      "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\"",
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": "\"Windows\"",
+      "Sec-Fetch-Dest": "empty",
+      "Sec-Fetch-Mode": "cors",
+      "Sec-Fetch-Site": "same-origin",
+      "Upgrade-Insecure-Requests": "1"
+    });
     await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
     const result = await page.evaluate(async (apiUrl) => {
       const response = await fetch(apiUrl, {
