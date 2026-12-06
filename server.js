@@ -69,11 +69,13 @@ app.get("/movies", async (req, res) => {
       viewport: { width: 1365, height: 900 }
     });
     await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    const regionPageUrl = `${ORIGIN}/explore/home/${region}`;
+    await page.goto(regionPageUrl, { waitUntil: "domcontentloaded", timeout: 30000, referer: `${ORIGIN}/` });
     const footerUrl = `${ORIGIN}/api/seo/v1/footer?url=${encodeURIComponent(`/explore/home/${region}`)}`;
     const apiResponse = await page.goto(footerUrl, {
       waitUntil: "domcontentloaded",
       timeout: 30000,
-      referer: `${ORIGIN}/`
+      referer: regionPageUrl
     });
     const body = await apiResponse.text();
     if (!apiResponse.ok()) throw new Error(`Footer API returned ${apiResponse.status()}: ${body.slice(0, 300)}`);
