@@ -60,15 +60,20 @@ app.get("/movies", async (req, res) => {
   if (!authorized(req)) return res.status(401).json({ error: "Unauthorized" });
   const region = String(req.query.region || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!region) return res.status(400).json({ error: "Missing region" });
+  let browser;
   try {
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0.0.0 Safari/537.36", locale: "en-IN" });
+    await page.goto(`${ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    const regionPageUrl = `${ORIGIN}/explore/home/${region}`;
+    await page.goto(regionPageUrl, { waitUntil: "domcontentloaded", timeout: 30000, referer: `${ORIGIN}/` });
     const footerUrl = `${ORIGIN}/api/seo/v1/footer?url=${encodeURIComponent(`/explore/home/${region}`)}`;
     const geo = region === "coimbatore"
       ? { code: "COIM", geohash: "t9y", latitude: "11.0168445", longitude: "76.9558321" }
       : region === "chennai"
         ? { code: "CHEN", geohash: "t3h", latitude: "13.0827", longitude: "80.2707" }
         : { code: region.slice(0, 4).toUpperCase(), geohash: "t9y", latitude: "11.0168445", longitude: "76.9558321" };
-    const apiResponse = await fetch(footerUrl, {
-      headers: {
+    await page.setExtraHTTPHeaders({
         Accept: "application/json, text/plain, */*",
         "Accept-Language": "en-US,en;q=0.9",
         Priority: "u=1, i",
@@ -90,16 +95,18 @@ app.get("/movies", async (req, res) => {
         "x-platform-code": "WEB",
         "x-region-code": geo.code,
         "x-region-slug": region
-      }
     });
+    const apiResponse = await page.goto(footerUrl, { waitUntil: "domcontentloaded", timeout: 30000, referer: regionPageUrl });
     const body = await apiResponse.text();
-    if (!apiResponse.ok) throw new Error(`Footer API returned ${apiResponse.status}: ${body.slice(0, 300)}`);
+    if (!apiResponse.ok()) throw new Error(`Footer API returned ${apiResponse.status()}: ${body.slice(0, 300)}`);
     let payload;
     try { payload = JSON.parse(body); } catch { throw new Error(`Footer API returned non-JSON: ${body.slice(0, 300)}`); }
     const movies = extractMoviesFromFooter(payload);
     return res.json({ ok: true, region, movies });
   } catch (error) {
     return res.status(502).json({ ok: false, region, error: error.message });
+  } finally {
+    if (browser) await browser.close().catch(() => {});
   }
 });
 
